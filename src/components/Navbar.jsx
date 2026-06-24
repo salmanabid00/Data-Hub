@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/useAppContext";
+import { useAuth } from "../context/AuthContext";
 
 function getInitials(name) {
   if (!name) return "DH";
@@ -14,7 +15,14 @@ function getInitials(name) {
 
 export default function Navbar() {
   const { currentUser, theme, toggleTheme } = useAppContext();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   const navLinkClass = ({ isActive }) =>
     isActive
@@ -30,17 +38,17 @@ export default function Navbar() {
             <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7a3 3 0 013-3h10a3 3 0 013 3v2a3 3 0 01-3 3H7a3 3 0 01-3-3V7zM4 15a3 3 0 013-3h10a3 3 0 013 3v2a3 3 0 01-3 3H7a3 3 0 01-3-3v-2z" />
             </svg>
-            <span className="text-lg font-bold text-gray-900 dark:text-white tracking-tight"> DataHub
-            </span>
+            <span className="text-lg font-bold text-gray-900 dark:text-white tracking-tight"> DataHub </span>
           </div>
-
           <div className="hidden md:flex items-center gap-8">
+            <NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink>
             <NavLink to="/posts" className={navLinkClass}>Posts</NavLink>
             <NavLink to="/users" className={navLinkClass}>Users</NavLink>
             <NavLink to="/todos" className={navLinkClass}>Todos</NavLink>
           </div>
 
           <div className="flex items-center gap-3">
+
             <div className="hidden sm:flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
               <span className="text-xs text-gray-500 dark:text-gray-400">Live API</span>
@@ -61,9 +69,17 @@ export default function Navbar() {
                 </svg>
               )}
             </button>
+
             <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center">
               {getInitials(currentUser?.name)}
             </div>
+
+            <button
+              onClick={handleLogout}
+              className="hidden sm:block px-3 py-1.5 text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors"
+            >
+              Logout
+            </button>
             <button
               className="md:hidden p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
               onClick={() => setMenuOpen(!menuOpen)}
@@ -81,11 +97,18 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+
         {menuOpen && (
           <div className="md:hidden border-t border-gray-200 dark:border-gray-700 py-3 flex flex-col gap-4 px-2">
+            <NavLink to="/dashboard" className={navLinkClass} onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
             <NavLink to="/posts" className={navLinkClass} onClick={() => setMenuOpen(false)}>Posts</NavLink>
             <NavLink to="/users" className={navLinkClass} onClick={() => setMenuOpen(false)}>Users</NavLink>
             <NavLink to="/todos" className={navLinkClass} onClick={() => setMenuOpen(false)}>Todos</NavLink>
+            <button
+              onClick={handleLogout}
+              className="text-left text-red-600 dark:text-red-400 text-sm font-medium"
+            > Logout
+            </button>
           </div>
         )}
       </div>

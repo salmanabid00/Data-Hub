@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTodos } from "../hooks/useTodos";
+import { useToggleTodo } from "../hooks/useMutations";
 import TodoItem from "../components/TodoItem";
 
 function SkeletonTodo() {
@@ -13,18 +14,26 @@ function SkeletonTodo() {
 }
 
 export default function TodosPage() {
- const { todos, loading, error } = useTodos();
-  const [filter, setFilter] = useState("all");
+  const { todos, loading, error } = useTodos();
+  const { toggle } = useToggleTodo(); 
+  const [filter, setFilter]         = useState("all");
   const [localTodos, setLocalTodos] = useState([]);
 
   useEffect(() => {
     if (todos.length > 0) setLocalTodos(todos);
   }, [todos]);
 
-  const handleToggle = (id) => {
+  const handleToggle = async (id) => {
+    const todo = localTodos.find((t) => t.id === id);
+
+
     setLocalTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+      prev.map((t) =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      )
     );
+
+    await toggle(id, todo.completed);
   };
 
   const localCompleted = localTodos.filter((t) => t.completed).length;
@@ -35,7 +44,7 @@ export default function TodosPage() {
 
   const filteredTodos = localTodos.filter((t) => {
     if (filter === "completed") return t.completed;
-    if (filter === "pending") return !t.completed;
+    if (filter === "pending")   return !t.completed;
     return true;
   });
 
@@ -43,10 +52,13 @@ export default function TodosPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">All Todos</h1>
 
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          All Todos
+        </h1>
+
+        {/* Filter Buttons */}
         <div className="flex gap-2">
           {filterBtns.map((f) => (
             <button
@@ -63,6 +75,8 @@ export default function TodosPage() {
           ))}
         </div>
       </div>
+
+      
       {!loading && localTodos.length > 0 && (
         <div className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
           <div className="flex justify-between items-center mb-2">
@@ -82,19 +96,23 @@ export default function TodosPage() {
         </div>
       )}
 
-      {/* Error */}
+      
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-400 rounded-xl px-4 py-3 text-sm mb-4">
-           Error: {error}
+          ⚠️ Error: {error}
         </div>
       )}
 
-      {/* Count */}
       {!loading && !error && (
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-          Showing <span className="font-semibold text-gray-700 dark:text-gray-300">{filteredTodos.length}</span> todos
+          Showing{" "}
+          <span className="font-semibold text-gray-700 dark:text-gray-300">
+            {filteredTodos.length}
+          </span>{" "}
+          todos
         </p>
       )}
+
       <div className="max-w-2xl mx-auto">
         {loading
           ? Array.from({ length: 8 }).map((_, i) => <SkeletonTodo key={i} />)
@@ -102,6 +120,7 @@ export default function TodosPage() {
               <TodoItem key={todo.id} todo={todo} onToggle={handleToggle} />
             ))}
       </div>
+
       {!loading && !error && filteredTodos.length === 0 && (
         <div className="text-center py-16 text-gray-400 dark:text-gray-500">
           <p className="text-4xl mb-2">✅</p>
