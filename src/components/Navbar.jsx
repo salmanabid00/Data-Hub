@@ -14,8 +14,8 @@ function getInitials(name) {
 }
 
 export default function Navbar() {
-  const { currentUser, theme, toggleTheme } = useAppContext();
-  const { logout } = useAuth();
+  const { theme, toggleTheme } = useAppContext();
+  const { authUser, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -71,7 +71,7 @@ export default function Navbar() {
             </button>
 
             <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center">
-              {getInitials(currentUser?.name)}
+              {getInitials(authUser?.user_metadata?.full_name)}
             </div>
 
             <button
