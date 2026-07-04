@@ -3,25 +3,36 @@ import supabase from "../supabase";
 
 const AuthContext = createContext();
 
+const isValidEmail = (email) => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
 const mapErrorToMessage = (error) => {
   if (!error) return "";
   const msg = error.message || String(error);
-  if (msg.includes("Invalid login credentials")) {
-    return "Invalid email or password. Please try again.";
+  const code = error.code || "";
+
+  if (code === "invalid_credentials" || msg.includes("Invalid login credentials")) {
+    return "Invalid email or password. Please check and try again.";
   }
-  if (msg.includes("Email not confirmed")) {
-    return "Your email address has not been confirmed yet. Please verify your email.";
+  if (code === "email_not_confirmed" || msg.includes("Email not confirmed")) {
+    return "Please verify your email before logging in.";
   }
-  if (msg.includes("User already registered")) {
-    return "An account with this email address already exists.";
+  if (
+    code === "user_already_exists" ||
+    msg.includes("already registered") ||
+    msg.includes("already exists") ||
+    msg.includes("Email already in use")
+  ) {
+    return "An account with this email already exists. Please login instead.";
   }
-  if (msg.includes("Password should be at least")) {
-    return "Password must be at least 6 characters long.";
+  if (msg.includes("Password should be at least") || code === "signup_password_too_short") {
+    return "Password must be at least 6 characters.";
   }
   if (msg.includes("Unable to validate email address")) {
-    return "Please enter a valid email address.";
+    return "Please enter a valid email.";
   }
-  if (msg.includes("Rate limit exceeded")) {
+  if (msg.includes("Rate limit exceeded") || code === "over_email_send_rate_limit") {
     return "Too many attempts. Please try again later.";
   }
   return msg;
@@ -33,7 +44,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
 
-
+  // Monitor Auth State changes automatically
   useEffect(() => {
     const checkInitialSession = async () => {
       try {
@@ -60,10 +71,18 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-
+  // Login handler
   const login = async (email, password) => {
     setLoading(true);
     setAuthError("");
+
+    if (!isValidEmail(email)) {
+      const err = "Please enter a valid email";
+      setAuthError(err);
+      setLoading(false);
+      return { success: false, error: err };
+    }
+
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -81,29 +100,49 @@ export function AuthProvider({ children }) {
     }
   };
 
-
+  // Sign up/Register handler
   const register = async (name, email, password) => {
     setLoading(true);
     setAuthError("");
+
+    if (!name.trim()) {
+      const err = "Full name is required";
+      setAuthError(err);
+      setLoading(false);
+      return { success: false, error: err };
+    }
+
+    if (!isValidEmail(email)) {
+      const err = "Please enter a valid email";
+      setAuthError(err);
+      setLoading(false);
+      return { success: false, error: err };
+    }
+
+    if (!password || password.length < 6) {
+      const err = "Password must be at least 6 characters";
+      setAuthError(err);
+      setLoading(false);
+      return { success: false, error: err };
+    }
+
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            full_name: name,
+            full_name: name.trim(),
           },
         },
       });
       if (error) throw error;
-
-
-      if (data?.session) {
-        setAuthUser(data.user);
-        return { success: true, needsConfirmation: false };
-      } else {
-        return { success: true, needsConfirmation: true };
-      }
+      
+      return { 
+        success: true, 
+        message: "Account created successfully! You can now login.",
+        needsConfirmation: !data?.session
+      };
     } catch (err) {
       const friendlyMsg = mapErrorToMessage(err);
       setAuthError(friendlyMsg);
@@ -113,7 +152,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-
+  // Logout handler
   const logout = async () => {
     setLoading(true);
     setAuthError("");
@@ -130,7 +169,7 @@ export function AuthProvider({ children }) {
 
   const isLoggedIn = authUser !== null;
 
-
+  // Center loader during app initialization
   if (initialLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-center p-4 transition-colors duration-300">
@@ -139,7 +178,7 @@ export function AuthProvider({ children }) {
             <div className="absolute inset-0 rounded-full border-4 border-blue-500/20 animate-pulse"></div>
             <div className="absolute inset-0 rounded-full border-4 border-t-blue-600 animate-spin"></div>
           </div>
-          <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 animate-pulse">
+          <p className="text-sm font-semibold text-gray-650 dark:text-gray-400 animate-pulse">
             Checking authentication session...
           </p>
         </div>

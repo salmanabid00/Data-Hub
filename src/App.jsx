@@ -18,89 +18,99 @@ import PostDetailPage from "./pages/PostDetailPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import ProfilePage from "./pages/ProfilePage";
 import { useAuth } from "./context/AuthContext";
+import { useAppContext } from "./context/useAppContext";
+import { ThemeProvider } from "@mui/material/styles";
+import CssBaseline from "@mui/material/CssBaseline";
+import { getMuiTheme } from "./theme";
 
 function AppContent() {
   const { posts } = usePosts();
   const { users } = useUsers();
   const { todos, completedCount } = useTodos();
   const { isLoggedIn } = useAuth();
+  const { theme } = useAppContext();
+
+  const muiTheme = getMuiTheme(theme);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors duration-300">
-      <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+    <ThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors duration-300">
+        <ToastContainer position="top-right" autoClose={3000} theme="colored" />
 
-      {isLoggedIn && <Navbar />}
-      {isLoggedIn && (
-        <StatBar
-          postsCount={posts.length}
-          usersCount={users.length}
-          todosCount={todos.length}
-          completedCount={completedCount}
-        />
-      )}
+        {isLoggedIn && <Navbar />}
+        {isLoggedIn && (
+          <StatBar
+            postsCount={posts.length}
+            usersCount={users.length}
+            todosCount={todos.length}
+            completedCount={completedCount}
+          />
+        )}
 
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/posts"
-          element={
-            <ProtectedRoute>
-              <PostsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/posts/:id"
-          element={
-            <ProtectedRoute>
-              <PostDetailPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/users"
-          element={
-            <ProtectedRoute>
-              <UsersPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/users/:id"
-          element={
-            <ProtectedRoute>
-              <UserDetailPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/todos"
-          element={
-            <ProtectedRoute>
-              <TodosPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <ProfilePage />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </div>
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/posts"
+            element={
+              <ProtectedRoute>
+                <PostsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/posts/:id"
+            element={
+              <ProtectedRoute>
+                <PostDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute>
+                <UsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users/:id"
+            element={
+              <ProtectedRoute>
+                <UserDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/todos"
+            element={
+              <ProtectedRoute>
+                <TodosPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </div>
+    </ThemeProvider>
   );
 }
 

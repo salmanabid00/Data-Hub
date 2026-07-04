@@ -1,41 +1,87 @@
 import React from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import useUserDetail from "../hooks/useUserDetail";
+import {
+  Box,
+  Typography,
+  Button,
+  Paper,
+  Alert,
+  Skeleton,
+  Avatar,
+  Grid,
+  Divider,
+  Card,
+  CardContent,
+} from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import EmailIcon from "@mui/icons-material/Email";
+import PhoneIcon from "@mui/icons-material/Phone";
+import LanguageIcon from "@mui/icons-material/Language";
+import BusinessIcon from "@mui/icons-material/Business";
+import HomeIcon from "@mui/icons-material/Home";
 
 function UserSkeleton() {
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-      
-      <div className="w-24 h-8 bg-gray-200 dark:bg-gray-800 rounded-lg mb-6" />
-      <div className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 rounded-2xl p-6 md:p-8 mb-8 flex flex-col md:flex-row gap-6 items-center md:items-start">
-        <div className="w-24 h-24 rounded-full bg-gray-200 dark:bg-gray-850 shrink-0" />
-        <div className="flex-1 space-y-4 w-full">
-          <div className="w-1/3 h-6 bg-gray-200 dark:bg-gray-850 rounded" />
-          <div className="w-1/2 h-4 bg-gray-200 dark:bg-gray-850 rounded" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-            <div className="w-full h-12 bg-gray-100 dark:bg-gray-850 rounded" />
-            <div className="w-full h-12 bg-gray-100 dark:bg-gray-850 rounded" />
-          </div>
-        </div>
-      </div>
+    <Box className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+      {/* Back button skeleton */}
+      <Skeleton variant="rectangular" width={110} height={36} sx={{ borderRadius: "0.5rem", mb: 4 }} />
 
-    
-      <div className="w-48 h-6 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Profile Header skeleton */}
+      <Paper elevation={1} className="p-6 md:p-8 mb-8 border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900" sx={{ borderRadius: "1rem" }}>
+        <Box className="flex flex-col md:flex-row gap-6 items-center md:items-start">
+          <Skeleton variant="circular" width={96} height={96} />
+          <Box className="flex-1 space-y-3 w-full">
+            <Skeleton variant="text" width="40%" height={32} />
+            <Skeleton variant="text" width="20%" height={18} />
+            <Divider className="my-4" />
+            <Grid container spacing={4}>
+              <Grid item xs={12} md={6} className="space-y-2">
+                <Skeleton variant="text" width="60%" height={16} />
+                <Skeleton variant="text" width="50%" height={16} />
+              </Grid>
+              <Grid item xs={12} md={6} className="space-y-2">
+                <Skeleton variant="text" width="70%" height={16} />
+                <Skeleton variant="text" width="45%" height={16} />
+              </Grid>
+            </Grid>
+          </Box>
+        </Box>
+      </Paper>
+
+      {/* Posts Header skeleton */}
+      <Skeleton variant="text" width="200px" height={28} className="mb-4" />
+
+      {/* Posts grid skeleton */}
+      <Grid container spacing={2.5}>
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 rounded-xl p-5 space-y-3">
-            <div className="w-12 h-4 bg-gray-250 dark:bg-gray-850 rounded" />
-            <div className="w-full h-5 bg-gray-250 dark:bg-gray-850 rounded" />
-            <div className="w-5/6 h-3 bg-gray-250 dark:bg-gray-850 rounded" />
-          </div>
+          <Grid item xs={12} sm={6} lg={4} key={i}>
+            <Card sx={{ p: 3, display: "flex", flexDirection: "column", gap: 1.5, borderRadius: "0.75rem" }} className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+              <Skeleton variant="rectangular" width={60} height={20} sx={{ borderRadius: "0.25rem" }} />
+              <Skeleton variant="text" width="100%" height={24} />
+              <Skeleton variant="text" width="90%" height={16} />
+              <Skeleton variant="text" width="60%" height={16} className="mt-2" />
+            </Card>
+          </Grid>
         ))}
-      </div>
-    </div>
+      </Grid>
+    </Box>
   );
+}
+
+function getInitials(name) {
+  if (!name) return "U";
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
 }
 
 export default function UserDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user, posts, loading, error } = useUserDetail(id);
 
   if (loading) {
@@ -44,146 +90,202 @@ export default function UserDetailPage() {
 
   if (error || !user) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <div className="text-5xl mb-4">⚠️</div>
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
-          User Not Found
-        </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+      <Box className="max-w-5xl mx-auto px-4 py-16 text-center">
+        <Alert severity="error" className="mb-6 rounded-xl flex items-center justify-center">
           {error || "The user you are trying to view does not exist."}
-        </p>
-        <Link
-          to="/users"
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
+        </Alert>
+        <Button
+          onClick={() => navigate("/users")}
+          variant="contained"
+          color="primary"
+          startIcon={<ArrowBackIcon />}
+          sx={{ borderRadius: "0.5rem", textTransform: "none" }}
+          className="cursor-pointer"
         >
-          &larr; Back to Users
-        </Link>
-      </div>
+          Back to Users
+        </Button>
+      </Box>
     );
   }
-
-  
-  const initials = user.name
-    ? user.name
-        .split(" ")
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-    : "U";
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors duration-300">
       
-      <Link
-        to="/users"
-        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-gray-650 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800 transition mb-6 cursor-pointer"
+      {/* Back Button */}
+      <Button
+        onClick={() => navigate("/users")}
+        variant="outlined"
+        color="primary"
+        startIcon={<ArrowBackIcon />}
+        sx={{ borderRadius: "0.5rem", textTransform: "none", mb: 4, fontWeight: 600 }}
+        className="cursor-pointer bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-855"
       >
-        &larr; Back to Users
-      </Link>
-      <section className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6 md:p-8 shadow-sm mb-8 flex flex-col md:flex-row gap-6 md:items-start">
-       
-        <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 text-2xl md:text-3xl font-extrabold flex items-center justify-center shadow-inner shrink-0 self-center md:self-start">
-          {initials}
-        </div>
+        Back to Users
+      </Button>
 
-      
-        <div className="flex-1 min-w-0 text-center md:text-left">
-          <h1 className="text-xl md:text-3xl font-extrabold text-gray-900 dark:text-white leading-tight">
-            {user.name}
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            @{user.username}
-          </p>
+      {/* User Card Profile details */}
+      <Paper
+        elevation={2}
+        className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 p-6 md:p-8 mb-8"
+        sx={{ borderRadius: "1rem" }}
+      >
+        <Box className="flex flex-col md:flex-row gap-6 md:items-start">
+          {/* Large initials avatar */}
+          <Avatar
+            sx={{
+              width: { xs: 80, md: 96 },
+              height: { xs: 80, md: 96 },
+              fontSize: { xs: "1.75rem", md: "2.25rem" },
+              fontWeight: 800,
+              bgcolor: "success.light",
+              color: "success.contrastText",
+              boxShadow: 3,
+            }}
+            className="self-center md:self-start shrink-0"
+          >
+            {getInitials(user.name)}
+          </Avatar>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 text-left border-t border-gray-100 dark:border-gray-800 pt-6">
-            {/* Contact details */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                Contact Info
-              </h3>
-              <p className="text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                <span>📧</span> <span className="truncate">{user.email}</span>
-              </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                <span>📞</span> <span>{user.phone}</span>
-              </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                <span>🌐</span>{" "}
-                <a
-                  href={`https://${user.website}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 dark:text-blue-400 hover:underline truncate"
+          <Box className="flex-1 min-w-0 text-center md:text-left">
+            <Typography
+              variant="h4"
+              className="font-extrabold text-gray-900 dark:text-white leading-tight"
+              sx={{ fontWeight: 800, fontSize: { xs: "1.5rem", md: "1.875rem" } }}
+            >
+              {user.name}
+            </Typography>
+            <Typography variant="body2" className="text-gray-400 dark:text-gray-500 font-semibold mt-1">
+              @{user.username}
+            </Typography>
+
+            <Divider className="my-5" />
+
+            <Grid container spacing={3} className="text-left">
+              {/* Contact Information */}
+              <Grid item xs={12} md={6} className="space-y-2.5">
+                <Typography
+                  variant="caption"
+                  className="text-gray-400 dark:text-gray-500 uppercase tracking-wider font-bold block"
+                  sx={{ fontSize: "0.675rem" }}
                 >
-                  {user.website}
-                </a>
-              </p>
-            </div>
+                  Contact Info
+                </Typography>
+                <Typography variant="body2" className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                  <EmailIcon fontSize="small" sx={{ color: "text.secondary" }} />
+                  <span className="truncate">{user.email}</span>
+                </Typography>
+                <Typography variant="body2" className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                  <PhoneIcon fontSize="small" sx={{ color: "text.secondary" }} />
+                  <span>{user.phone}</span>
+                </Typography>
+                <Typography variant="body2" className="text-gray-705 dark:text-gray-300 flex items-center gap-2">
+                  <LanguageIcon fontSize="small" sx={{ color: "text.secondary" }} />
+                  <a
+                    href={`https://${user.website}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-blue-600 dark:text-blue-450 hover:underline truncate"
+                  >
+                    {user.website}
+                  </a>
+                </Typography>
+              </Grid>
 
-            <div className="space-y-3">
-              <div>
-                <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                  Company
-                </h3>
-                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                  {user.company?.name}
-                </p>
-                <p className="text-xs text-gray-550 dark:text-gray-400 italic">
-                  "{user.company?.catchPhrase}"
-                </p>
-              </div>
+              {/* Address / Business Info */}
+              <Grid item xs={12} md={6} className="space-y-3.5">
+                <Box>
+                  <Typography
+                    variant="caption"
+                    className="text-gray-400 dark:text-gray-500 uppercase tracking-wider font-bold block mb-1"
+                    sx={{ fontSize: "0.675rem" }}
+                  >
+                    Company Name
+                  </Typography>
+                  <Typography variant="body2" className="text-gray-800 dark:text-gray-200 font-bold flex items-start gap-1.5">
+                    <BusinessIcon fontSize="small" sx={{ color: "text.secondary", mt: 0.25 }} />
+                    <span>{user.company?.name}</span>
+                  </Typography>
+                  <Typography variant="caption" className="text-gray-500 dark:text-gray-400 italic block pl-7">
+                    "{user.company?.catchPhrase}"
+                  </Typography>
+                </Box>
 
-              <div>
-                <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                  Address
-                </h3>
-                <p className="text-sm text-gray-700 dark:text-gray-300">
-                  {user.address?.suite}, {user.address?.street}
-                </p>
-                <p className="text-sm text-gray-750 dark:text-gray-300">
-                  {user.address?.city}, {user.address?.zipcode}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+                <Box>
+                  <Typography
+                    variant="caption"
+                    className="text-gray-400 dark:text-gray-500 uppercase tracking-wider font-bold block mb-1"
+                    sx={{ fontSize: "0.675rem" }}
+                  >
+                    Office Address
+                  </Typography>
+                  <Typography variant="body2" className="text-gray-700 dark:text-gray-300 flex items-start gap-1.5">
+                    <HomeIcon fontSize="small" sx={{ color: "text.secondary", mt: 0.25 }} />
+                    <span>
+                      {user.address?.suite}, {user.address?.street}, {user.address?.city}, {user.address?.zipcode}
+                    </span>
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          </Box>
+        </Box>
+      </Paper>
 
-      <section>
-        <h2 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white mb-4">
-          Posts by {user.name} ({posts.length})
-        </h2>
+      {/* User's Authored posts list */}
+      <Box component="section">
+        <Typography
+          variant="h6"
+          className="font-bold text-gray-900 dark:text-white mb-4"
+          sx={{ fontWeight: 700 }}
+        >
+          Authored Posts ({posts.length})
+        </Typography>
 
         {posts.length === 0 ? (
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-8 text-center text-gray-400">
+          <Paper
+            elevation={1}
+            className="p-8 text-center text-gray-400 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800"
+            sx={{ borderRadius: "0.75rem" }}
+          >
             No posts found for this user.
-          </div>
+          </Paper>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Grid container spacing={2.5}>
             {posts.map((post) => (
-              <Link
-                key={post.id}
-                to={`/posts/${post.id}`}
-                className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-805 rounded-xl p-5 hover:border-blue-450 dark:hover:border-blue-500 hover:shadow-md transition-all duration-200 flex flex-col gap-2.5"
-              >
-                <span className="text-[10px] font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-2.5 py-0.5 rounded-full self-start">
-                  Post #{post.id}
-                </span>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 capitalize">
-                  {post.title}
-                </h3>
-                <p className="text-xs text-gray-550 dark:text-gray-400 line-clamp-3 leading-relaxed flex-1">
-                  {post.body}
-                </p>
-                <span className="text-xs font-semibold text-blue-600 dark:text-blue-455 mt-2 self-end">
-                  Read post &rarr;
-                </span>
-              </Link>
+              <Grid item xs={12} sm={6} lg={4} key={post.id}>
+                <Card
+                  onClick={() => navigate(`/posts/${post.id}`)}
+                  elevation={2}
+                  className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-805 rounded-xl hover:border-blue-450 dark:hover:border-blue-500 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col h-full"
+                  sx={{ borderRadius: "0.75rem", height: "100%" }}
+                >
+                  <CardContent className="flex flex-col gap-2.5 h-full" sx={{ flexGrow: 1, pb: "16px !important" }}>
+                    <span className="text-[9px] font-bold bg-blue-50 dark:bg-blue-900/35 text-blue-650 dark:text-blue-400 px-2.5 py-0.5 rounded-full self-start">
+                      Post #{post.id}
+                    </span>
+                    <Typography
+                      variant="subtitle2"
+                      className="font-bold text-gray-900 dark:text-white line-clamp-2 capitalize"
+                      sx={{ fontWeight: 700 }}
+                    >
+                      {post.title}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      className="text-gray-500 dark:text-gray-400 line-clamp-3 leading-relaxed flex-grow"
+                    >
+                      {post.body}
+                    </Typography>
+                    <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 self-end mt-2">
+                      Read post &rarr;
+                    </span>
+                  </CardContent>
+                </Card>
+              </Grid>
             ))}
-          </div>
+          </Grid>
         )}
-      </section>
+      </Box>
     </div>
   );
 }

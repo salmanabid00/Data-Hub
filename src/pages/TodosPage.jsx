@@ -4,14 +4,31 @@ import { useTodos } from "../hooks/useTodos";
 import { useToggleTodo } from "../hooks/useMutations";
 import TodoItem from "../components/TodoItem";
 import Pagination from "../components/Pagination";
+import {
+  Box,
+  Typography,
+  TextField,
+  Alert,
+  MenuItem,
+  LinearProgress,
+  Paper,
+  Skeleton,
+  InputAdornment,
+  Chip,
+} from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
 
 function SkeletonTodo() {
   return (
-    <div className="flex items-center gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 mb-2 animate-pulse">
-      <div className="w-5 h-5 rounded-full bg-gray-200 dark:bg-gray-700 shrink-0" />
-      <div className="flex-1 h-3 bg-gray-200 dark:bg-gray-700 rounded" />
-      <div className="w-8 h-5 bg-gray-200 dark:bg-gray-700 rounded-full" />
-    </div>
+    <Paper
+      elevation={1}
+      className="flex items-center gap-3 border border-gray-100 dark:border-gray-800 rounded-xl px-4 py-3 mb-2 animate-pulse bg-white dark:bg-gray-850"
+      sx={{ borderRadius: "0.75rem" }}
+    >
+      <Skeleton variant="circular" width={22} height={22} />
+      <Skeleton variant="text" width="70%" height={20} />
+      <Skeleton variant="rectangular" width={40} height={18} sx={{ borderRadius: "0.25rem", marginLeft: "auto" }} />
+    </Paper>
   );
 }
 
@@ -22,18 +39,30 @@ export default function TodosPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  
+  // Load todos with localStorage toggle merge
   useEffect(() => {
-    if (todos.length > 0) setLocalTodos(todos);
+    if (todos && todos.length > 0) {
+      const toggledStates = JSON.parse(
+        localStorage.getItem("datahub_todos_toggled") || "{}"
+      );
+      
+      const merged = todos.map((todo) => {
+        if (toggledStates.hasOwnProperty(todo.id)) {
+          return { ...todo, completed: toggledStates[todo.id] };
+        }
+        return todo;
+      });
+
+      setLocalTodos(merged);
+    }
   }, [todos]);
 
- 
+  // Read URL query params
   const searchVal = searchParams.get("search") || "";
   const filterVal = searchParams.get("filter") || "all";
   const sortVal = searchParams.get("sort") || "all";
   const pageVal = parseInt(searchParams.get("page") || "1", 10);
 
-  
   const updateParams = (newParams) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -68,33 +97,40 @@ export default function TodosPage() {
     const todo = localTodos.find((t) => t.id === id);
     if (!todo) return;
 
-    // Optimistic UI update
+    const nextCompleted = !todo.completed;
+
+    // Save toggle state in localStorage
+    const toggledStates = JSON.parse(
+      localStorage.getItem("datahub_todos_toggled") || "{}"
+    );
+    toggledStates[id] = nextCompleted;
+    localStorage.setItem(
+      "datahub_todos_toggled",
+      JSON.stringify(toggledStates)
+    );
+
+    // Update state immediately (optimistic UI)
     setLocalTodos((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, completed: !t.completed } : t
-      )
+      prev.map((t) => (t.id === id ? { ...t, completed: nextCompleted } : t))
     );
 
     await toggle(id, todo.completed);
   };
 
-  
   const localCompleted = localTodos.filter((t) => t.completed).length;
   const progressPercent =
     localTodos.length > 0
       ? Math.round((localCompleted / localTodos.length) * 100)
       : 0;
 
-  
+  // Filter, Search, Sort & Paginate Todos
   let processedTodos = [...localTodos];
-
 
   if (filterVal === "completed") {
     processedTodos = processedTodos.filter((t) => t.completed);
   } else if (filterVal === "pending") {
     processedTodos = processedTodos.filter((t) => !t.completed);
   }
-
 
   if (searchVal) {
     const q = searchVal.toLowerCase();
@@ -103,7 +139,6 @@ export default function TodosPage() {
     );
   }
 
-  
   if (sortVal === "completed") {
     processedTodos.sort((a, b) => {
       if (a.completed === b.completed) return 0;
@@ -130,121 +165,154 @@ export default function TodosPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 transition-colors duration-300">
-    
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+      
+      {/* Title & Filter bar */}
+      <Box className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <Typography variant="h5" className="font-bold text-gray-900 dark:text-white" sx={{ fontWeight: 800 }}>
           All Todos
-        </h1>
+        </Typography>
 
-        <div className="flex flex-wrap gap-3 items-center">
-          <div className="flex bg-gray-100 dark:bg-gray-805 p-1 rounded-xl">
+        <Box className="flex flex-wrap gap-3 items-center">
+          {/* Custom Toggle Chips */}
+          <Box className="flex bg-gray-105 dark:bg-gray-805 p-1 rounded-xl gap-1">
             {filterBtns.map((f) => (
-              <button
+              <Chip
                 key={f}
+                label={f}
                 onClick={() => handleFilterChange(f)}
-                className={`px-4 py-1.5 rounded-lg text-sm font-semibold capitalize transition-all cursor-pointer ${
-                  filterVal === f
-                    ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-white shadow-sm"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-                }`}
-              >
-                {f}
-              </button>
+                color={filterVal === f ? "primary" : "default"}
+                variant={filterVal === f ? "filled" : "text"}
+                sx={{
+                  textTransform: "capitalize",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  cursor: "pointer",
+                  px: 1,
+                }}
+              />
             ))}
-          </div>
+          </Box>
 
-          <select
+          {/* Sort Selector Dropdown using TextField select */}
+          <TextField
+            select
+            label="Sort By"
             value={sortVal}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-800 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            size="small"
+            InputProps={{
+              className: "cursor-pointer",
+            }}
+            sx={{
+              minWidth: 160,
+              "& .MuiOutlinedInput-root": {
+                borderRadius: "0.75rem",
+              },
+            }}
           >
-            <option value="all">Sort: Default</option>
-            <option value="completed">Completed First</option>
-            <option value="pending">Pending First</option>
-          </select>
-        </div>
-      </div>
+            <MenuItem value="all">Sort: Default</MenuItem>
+            <MenuItem value="completed">Completed First</MenuItem>
+            <MenuItem value="pending">Pending First</MenuItem>
+          </TextField>
+        </Box>
+      </Box>
 
-     
-      <div className="relative mb-6">
-        <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
-        <input
-          type="text"
+      {/* Title Search box input */}
+      <Box className="mb-6">
+        <TextField
           placeholder="Search todos by title..."
           value={searchVal}
           onChange={(e) => handleSearchChange(e.target.value)}
-          className="w-full pl-9 pr-4 py-2.5 text-sm border border-gray-200 dark:border-gray-805 rounded-xl bg-white dark:bg-gray-850 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+          fullWidth
+          size="small"
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" sx={{ color: "text.secondary" }} />
+              </InputAdornment>
+            ),
+          }}
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              borderRadius: "0.75rem",
+            },
+          }}
         />
-      </div>
+      </Box>
 
+      {/* Progress Bar Container */}
       {!loading && localTodos.length > 0 && (
-        <div className="mb-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4">
-          <div className="flex justify-between items-center mb-2">
-            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+        <Paper
+          elevation={2}
+          className="mb-6 bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 p-5"
+          sx={{ borderRadius: "1rem" }}
+        >
+          <Box className="flex justify-between items-center mb-2.5">
+            <Typography variant="body2" className="font-extrabold text-gray-700 dark:text-gray-300">
               Completion Progress
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {localCompleted} / {localTodos.length} completed ({progressPercent}%)
-            </p>
-          </div>
-          <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2.5">
-            <div
-              className="bg-blue-600 h-2.5 rounded-full transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-      )}
-      {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-400 rounded-xl px-4 py-3 text-sm mb-4">
-          ⚠️ Error: {error}
-        </div>
+            </Typography>
+            <Typography variant="caption" className="text-gray-500 dark:text-gray-400 font-bold">
+              {localCompleted} / {localTodos.length} COMPLETED ({progressPercent}%)
+            </Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={progressPercent}
+            color="success"
+            sx={{
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: (theme) =>
+                theme.palette.mode === "dark" ? "#1f2937" : "#e5e7eb",
+              "& .MuiLinearProgress-bar": {
+                borderRadius: 5,
+                background: "linear-gradient(135deg, #10b981, #059669)",
+              },
+            }}
+          />
+        </Paper>
       )}
 
+      {/* Error state alert */}
+      {error && (
+        <Alert severity="error" className="mb-4 rounded-xl">
+          ⚠️ Error: {error}
+        </Alert>
+      )}
+
+      {/* Showing count text */}
       {!loading && !error && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-          Showing{" "}
-          <span className="font-semibold text-gray-750 dark:text-gray-300">
+        <Typography variant="body2" className="text-gray-500 dark:text-gray-400 mb-3 font-bold tracking-wide" sx={{ fontSize: "0.8rem" }}>
+          SHOWING{" "}
+          <span className="font-extrabold text-gray-800 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
             {paginatedTodos.length}
           </span>{" "}
-          of{" "}
-          <span className="font-semibold text-gray-750 dark:text-gray-300">
+          OF{" "}
+          <span className="font-extrabold text-gray-800 dark:text-gray-300">
             {totalItems}
           </span>{" "}
-          todos
-        </p>
+          TODOS
+        </Typography>
       )}
 
-     
-      <div className="max-w-2xl mx-auto mb-6">
+      {/* Todo List Panel */}
+      <Box className="max-w-2xl mx-auto mb-6">
         {loading
           ? Array.from({ length: 8 }).map((_, i) => <SkeletonTodo key={i} />)
           : paginatedTodos.map((todo) => (
               <TodoItem key={todo.id} todo={todo} onToggle={handleToggle} />
             ))}
-      </div>
+      </Box>
 
-     
+      {/* Empty State */}
       {!loading && !error && paginatedTodos.length === 0 && (
-        <div className="text-center py-16 text-gray-400 dark:text-gray-500">
-          <p className="text-4xl mb-2">✅</p>
-          <p className="text-sm">No {filterVal} todos match your filters</p>
-        </div>
+        <Box className="text-center py-20 text-gray-400 dark:text-gray-500">
+          <Typography className="text-6xl mb-3">✅</Typography>
+          <Typography className="text-sm font-semibold">No todos match your filters</Typography>
+        </Box>
       )}
 
-    
+      {/* Pagination control */}
       {!loading && !error && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}

@@ -6,6 +6,21 @@ import PostFormModal from "../components/PostFormModal";
 import Pagination from "../components/Pagination";
 import { deletePost } from "../api/services";
 import { toast } from "react-toastify";
+import {
+  Box,
+  Typography,
+  Button,
+  TextField,
+  Alert,
+  MenuItem,
+  Chip,
+  Skeleton,
+  Card,
+  InputAdornment,
+  Grid,
+} from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import AddIcon from "@mui/icons-material/Add";
 
 export default function PostsPage() {
   const { posts, loading, error } = usePosts();
@@ -16,18 +31,33 @@ export default function PostsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Load posts into local state
+  // Load posts with localStorage merge on load
   useEffect(() => {
-    if (posts.length > 0) setLocalPosts(posts);
+    if (posts && posts.length > 0) {
+      const deletedIds = JSON.parse(
+        localStorage.getItem("datahub_deleted") || "[]"
+      );
+      const localStored = JSON.parse(
+        localStorage.getItem("datahub_posts") || "[]"
+      );
+
+      // Filter out deleted posts and posts overridden by edits/creations in localStorage
+      const apiPostsFiltered = posts.filter(
+        (p) =>
+          !deletedIds.includes(p.id) &&
+          !localStored.some((lp) => lp.id === p.id)
+      );
+
+      setLocalPosts([...localStored, ...apiPostsFiltered]);
+    }
   }, [posts]);
 
-  // Read state from query params
+  // Read URL search params
   const searchVal = searchParams.get("search") || "";
   const userIdVal = searchParams.get("userId") || "";
   const sortVal = searchParams.get("sort") || "newest";
   const pageVal = parseInt(searchParams.get("page") || "1", 10);
 
-  // Helper to update URL search parameters
   const updateParams = (newParams) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -62,7 +92,7 @@ export default function PostsPage() {
     setSearchParams({});
   };
 
-  // Active filter count logic (non-default / non-empty values)
+  // Count active filters
   let activeFiltersCount = 0;
   if (searchVal) activeFiltersCount++;
   if (userIdVal) activeFiltersCount++;
@@ -71,22 +101,20 @@ export default function PostsPage() {
   // Process posts: Search, Filter, Sort, Paginate
   let processedPosts = [...localPosts];
 
-  // 1. Search filter
   if (searchVal) {
     const q = searchVal.toLowerCase();
     processedPosts = processedPosts.filter(
-      (p) => p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q)
+      (p) =>
+        p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q)
     );
   }
 
-  // 2. UserId filter
   if (userIdVal) {
     processedPosts = processedPosts.filter(
       (p) => p.userId === parseInt(userIdVal, 10)
     );
   }
 
-  // 3. Sorting logic
   processedPosts.sort((a, b) => {
     if (sortVal === "newest") {
       return b.id - a.id;
@@ -100,12 +128,9 @@ export default function PostsPage() {
     return 0;
   });
 
-  // 4. Pagination math
   const itemsPerPage = 10;
   const totalItems = processedPosts.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-  
-  // Guard page range
   const currentPage = Math.min(Math.max(1, pageVal), totalPages);
 
   const paginatedPosts = processedPosts.slice(
@@ -113,12 +138,34 @@ export default function PostsPage() {
     currentPage * itemsPerPage
   );
 
-  // CRUD actions
   const handleSuccess = (post, type) => {
     if (type === "create") {
       const newPost = { ...post, id: Date.now() };
+
+      // Save in localStorage "datahub_posts"
+      const localStored = JSON.parse(
+        localStorage.getItem("datahub_posts") || "[]"
+      );
+      localStored.unshift(newPost);
+      localStorage.setItem("datahub_posts", JSON.stringify(localStored));
+
+      // Update state
       setLocalPosts((prev) => [newPost, ...prev]);
     } else {
+      // Save edited version in localStorage
+      const localStored = JSON.parse(
+        localStorage.getItem("datahub_posts") || "[]"
+      );
+      const existsInLocal = localStored.some((p) => p.id === post.id);
+      let updatedLocal;
+      if (existsInLocal) {
+        updatedLocal = localStored.map((p) => (p.id === post.id ? post : p));
+      } else {
+        updatedLocal = [post, ...localStored];
+      }
+      localStorage.setItem("datahub_posts", JSON.stringify(updatedLocal));
+
+      // Update state
       setLocalPosts((prev) =>
         prev.map((p) => (p.id === post.id ? post : p))
       );
@@ -126,9 +173,27 @@ export default function PostsPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Sure to delete it?")) return;
+    if (!window.confirm("Sure to delete this post?")) return;
     try {
       await deletePost(id);
+
+      // Remove from localStorage if exists
+      const localStored = JSON.parse(
+        localStorage.getItem("datahub_posts") || "[]"
+      );
+      const updatedLocal = localStored.filter((p) => p.id !== id);
+      localStorage.setItem("datahub_posts", JSON.stringify(updatedLocal));
+
+      // Add deleted id to localStorage "datahub_deleted"
+      const deletedIds = JSON.parse(
+        localStorage.getItem("datahub_deleted") || "[]"
+      );
+      if (!deletedIds.includes(id)) {
+        deletedIds.push(id);
+        localStorage.setItem("datahub_deleted", JSON.stringify(deletedIds));
+      }
+
+      // Update state
       setLocalPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("Post deleted successfully!");
     } catch (err) {
@@ -149,141 +214,210 @@ export default function PostsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 transition-colors duration-300">
       
-      {/* Title & Create button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+      {/* Title Header */}
+      <Box className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <Typography variant="h5" className="font-bold text-gray-900 dark:text-white" sx={{ fontWeight: 800 }}>
           All Posts
-        </h1>
-        <button
+        </Typography>
+        <Button
           onClick={handleCreate}
-          className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+          variant="contained"
+          color="primary"
+          startIcon={<AddIcon />}
+          sx={{ borderRadius: "0.5rem", textTransform: "none", fontWeight: 700, px: 3, py: 1 }}
+          className="cursor-pointer shadow-sm hover:shadow-md transition-all"
         >
-          ➕ New Post
-        </button>
-      </div>
+          New Post
+        </Button>
+      </Box>
 
-      {/* Advanced Filter, Search & Sort Panel */}
-      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5 mb-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+      {/* Filter and Query Options */}
+      <Card
+        elevation={2}
+        className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 p-6 mb-8 flex flex-col gap-5"
+        sx={{ borderRadius: "1rem" }}
+      >
+        <Box className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3.5">
+          <Box className="flex items-center gap-2.5">
+            <Typography variant="subtitle2" className="font-extrabold text-gray-850 dark:text-gray-250" sx={{ fontWeight: 800 }}>
               Filters & Search
-            </h2>
+            </Typography>
             {activeFiltersCount > 0 && (
-              <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-semibold px-2 py-0.5 rounded-full">
-                {activeFiltersCount} active
-              </span>
+              <Chip
+                label={`${activeFiltersCount} active`}
+                size="small"
+                color="primary"
+                sx={{ height: 20, fontSize: "0.65rem", fontWeight: 700, borderRadius: "0.375rem" }}
+              />
             )}
-          </div>
+          </Box>
           {activeFiltersCount > 0 && (
-            <button
+            <Button
               onClick={clearFilters}
-              className="text-xs text-red-500 hover:text-red-600 dark:hover:text-red-400 font-semibold transition cursor-pointer"
+              color="error"
+              size="small"
+              sx={{ textTransform: "none", fontSize: "0.75rem", fontWeight: 700 }}
+              className="cursor-pointer"
             >
               Clear all filters
-            </button>
+            </Button>
           )}
-        </div>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Search Box */}
-          <div className="relative">
-            <svg
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <input
-              type="text"
+        <Grid container spacing={2.5}>
+          {/* Search Box Input */}
+          <Grid item xs={12} sm={4}>
+            <TextField
               placeholder="Search by title or body..."
               value={searchVal}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 dark:border-gray-805 rounded-lg bg-white dark:bg-gray-850 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+              fullWidth
+              size="small"
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" sx={{ color: "text.secondary" }} />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "0.75rem",
+                },
+              }}
             />
-          </div>
+          </Grid>
 
           {/* User ID Dropdown */}
-          <div>
-            <select
+          <Grid item xs={12} sm={4}>
+            <TextField
+              select
+              label="Filter by User"
               value={userIdVal}
               onChange={(e) => handleUserChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-855 rounded-lg bg-white dark:bg-gray-850 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+              fullWidth
+              size="small"
+              InputProps={{
+                className: "cursor-pointer",
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "0.75rem",
+                },
+              }}
             >
-              <option value="">All Users</option>
+              <MenuItem value="">All Users</MenuItem>
               {Array.from({ length: 10 }).map((_, i) => (
-                <option key={i + 1} value={i + 1}>
+                <MenuItem key={i + 1} value={String(i + 1)}>
                   User {i + 1}
-                </option>
+                </MenuItem>
               ))}
-            </select>
-          </div>
+            </TextField>
+          </Grid>
 
           {/* Sort Dropdown */}
-          <div>
-            <select
+          <Grid item xs={12} sm={4}>
+            <TextField
+              select
+              label="Sort By"
               value={sortVal}
               onChange={(e) => handleSortChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-855 rounded-lg bg-white dark:bg-gray-850 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+              fullWidth
+              size="small"
+              InputProps={{
+                className: "cursor-pointer",
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "0.75rem",
+                },
+              }}
             >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="alpha-asc">Title A-Z</option>
-              <option value="alpha-desc">Title Z-A</option>
-            </select>
-          </div>
-        </div>
-      </div>
+              <MenuItem value="newest">Newest First</MenuItem>
+              <MenuItem value="oldest">Oldest First</MenuItem>
+              <MenuItem value="alpha-asc">Title A-Z</MenuItem>
+              <MenuItem value="alpha-desc">Title Z-A</MenuItem>
+            </TextField>
+          </Grid>
+        </Grid>
+      </Card>
 
-      {/* Results summary info */}
+      {/* Showing results count */}
       {!loading && !error && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-          Showing{" "}
-          <span className="font-semibold text-gray-700 dark:text-gray-300">
+        <Typography variant="body2" className="text-gray-500 dark:text-gray-400 mb-4 font-bold tracking-wide" sx={{ fontSize: "0.8rem" }}>
+          SHOWING{" "}
+          <span className="font-extrabold text-gray-800 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
             {paginatedPosts.length}
           </span>{" "}
-          of{" "}
-          <span className="font-semibold text-gray-700 dark:text-gray-300">
+          OF{" "}
+          <span className="font-extrabold text-gray-850 dark:text-gray-300">
             {totalItems}
           </span>{" "}
-          posts
-        </p>
+          POSTS
+        </Typography>
       )}
 
-      {/* Error state */}
+      {/* Error State */}
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-400 rounded-xl px-4 py-3 text-sm mb-4">
+        <Alert severity="error" className="mb-4 rounded-xl">
           ⚠️ Error: {error}
-        </div>
+        </Alert>
       )}
 
-      {/* Post Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+      {/* Posts Grid Layout */}
+      <Grid container spacing={3.5} className="mb-8">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 animate-pulse flex flex-col gap-3"
-              >
-                <div className="h-5 w-16 bg-gray-200 dark:bg-gray-750 rounded-full" />
-                <div className="h-4 bg-gray-200 dark:bg-gray-750 rounded w-full" />
-                <div className="h-3 bg-gray-200 dark:bg-gray-750 rounded w-4/5" />
-              </div>
+              <Grid item xs={12} sm={6} lg={4} key={i}>
+                <Card
+                  sx={{
+                    p: 3,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.5,
+                    borderRadius: "1rem",
+                  }}
+                  className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 animate-pulse"
+                >
+                  <Skeleton
+                    variant="rectangular"
+                    width={60}
+                    height={20}
+                    sx={{ borderRadius: "0.25rem" }}
+                  />
+                  <Skeleton variant="text" width="100%" height={24} />
+                  <Skeleton variant="text" width="85%" height={16} />
+                  <Skeleton variant="text" width="90%" height={16} />
+                  <Box className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100 dark:border-gray-805">
+                    <Skeleton variant="text" width={70} height={16} />
+                    <Box className="flex gap-2">
+                      <Skeleton
+                        variant="rectangular"
+                        width={50}
+                        height={26}
+                        sx={{ borderRadius: "0.5rem" }}
+                      />
+                      <Skeleton
+                        variant="rectangular"
+                        width={60}
+                        height={26}
+                        sx={{ borderRadius: "0.5rem" }}
+                      />
+                    </Box>
+                  </Box>
+                </Card>
+              </Grid>
             ))
           : paginatedPosts.map((post) => (
-              <div
+              <Grid
+                item
+                xs={12}
+                sm={6}
+                lg={4}
                 key={post.id}
                 onClick={(e) => {
-                  // If the user clicks edit/delete button, don't trigger details navigation.
-                  const targetTagName = e.target.tagName.toLowerCase();
-                  if (targetTagName !== "button" && !e.target.closest("button")) {
+                  const targetTag = e.target.tagName.toLowerCase();
+                  if (targetTag !== "button" && !e.target.closest("button")) {
                     navigate(`/posts/${post.id}`);
                   }
                 }}
@@ -294,19 +428,19 @@ export default function PostsPage() {
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                 />
-              </div>
+              </Grid>
             ))}
-      </div>
+      </Grid>
 
       {/* Empty State */}
       {!loading && !error && paginatedPosts.length === 0 && (
-        <div className="text-center py-16 text-gray-400 dark:text-gray-500">
-          <p className="text-4xl mb-2">🔍</p>
-          <p className="text-sm">No posts found with current filters</p>
-        </div>
+        <Box className="text-center py-20 text-gray-400 dark:text-gray-500">
+          <Typography className="text-6xl mb-3">🔍</Typography>
+          <Typography className="text-sm font-semibold">No posts found matching current filters</Typography>
+        </Box>
       )}
 
-      {/* Pagination Component */}
+      {/* Pagination control */}
       {!loading && !error && totalPages > 1 && (
         <Pagination
           currentPage={currentPage}
@@ -315,7 +449,7 @@ export default function PostsPage() {
         />
       )}
 
-      {/* Modal Form */}
+      {/* Form Modal */}
       <PostFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
